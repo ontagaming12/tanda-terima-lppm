@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Tanda Terima LPPM</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: #f7f9fb;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      background: #fff;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 30px 40px;
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+    }
+    .logo {
+      display: block;
+      margin: 0 auto 10px;
+      width: 80px;
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      margin-top: 5px;
+    }
+    textarea { resize: vertical; }
+
+    .signature-box {
+      margin-top: 20px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 15px;
+      background: #fafafa;
+    }
+
+    canvas.signature {
+      border: 1px solid #333;
+      width: 100%;
+      height: 150px;
+      border-radius: 5px;
+      background-color: #fff;
+    }
+
+    .btn-clear {
+      background: #dc3545;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      margin-top: 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      background: #007bff;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      margin-top: 20px;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .sign-info {
+      margin-top: 10px;
+      line-height: 1.8;
+    }
+
+    .sign-info input {
+      width: 100%;
+      margin-top: 3px;
+      padding: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <img src="{{ url_for('static', filename='img/logo_mercu.png') }}" class="logo">
+    <h2>TANDA TERIMA LPPM</h2>
+
+    <form action="/submit" method="POST" onsubmit="return prepareSignature();">
+      <label>Sudah diterima dari:</label>
+      <input type="text" name="nama_pengirim" required>
+
+      <label>Instansi Pengirim:</label>
+      <input type="text" name="instansi_pengirim" required>
+
+      <label>Jenis Barang:</label>
+      <select name="jenis_barang" required>
+        <option value="">-- Pilih Jenis --</option>
+        <option>Buku</option>
+        <option>Dokumen/Surat</option>
+        <option>Barang</option>
+        <option>Kwitansi</option>
+        <option>Uang</option>
+        <option>Lain-lain</option>
+      </select>
+
+      <label>Uraian:</label>
+      <textarea name="uraian" rows="3" required></textarea>
+
+      <hr>
+
+      <div class="signature-box">
+        <h3>Diserahkan oleh</h3>
+        <canvas id="pad_pengirim" class="signature"></canvas>
+        <button type="button" class="btn-clear" onclick="pad1.clear()">Hapus Tanda Tangan</button>
+
+        <div class="sign-info">
+          <label>Nama:</label>
+          <input type="text" name="nama_penyerah" required>
+
+          <label>Instansi:</label>
+          <input type="text" name="instansi_penyerah" required>
+
+          <label>Tanggal:</label>
+          <input type="text" id="tanggal_pengirim" name="tanggal_pengirim" readonly>
+        </div>
+
+        <input type="hidden" name="ttd_pengirim">
+      </div>
+
+      <div class="signature-box">
+        <h3>Diterima oleh</h3>
+        <canvas id="pad_penerima" class="signature"></canvas>
+        <button type="button" class="btn-clear" onclick="pad2.clear()">Hapus Tanda Tangan</button>
+
+        <div class="sign-info">
+          <label>Nama:</label>
+          <input type="text" name="nama_penerima" required>
+
+          <label>Instansi:</label>
+          <input type="text" name="instansi_penerima" required>
+
+          <label>Tanggal:</label>
+          <input type="text" id="tanggal_penerima" name="tanggal_penerima" readonly>
+        </div>
+
+        <input type="hidden" name="ttd_penerima">
+      </div>
+
+      <button type="submit" class="btn-submit">Generate PDF</button>
+    </form>
+  </div>
+
+  <!-- library tanda tangan -->
+  <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+  <script>
+    const pad1 = new SignaturePad(document.getElementById('pad_pengirim'));
+    const pad2 = new SignaturePad(document.getElementById('pad_penerima'));
+
+    // Agar tanda tangan tidak geser
+    function resizeCanvas(canvas, pad) {
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      canvas.width = canvas.offsetWidth * ratio;
+      canvas.height = canvas.offsetHeight * ratio;
+      canvas.getContext("2d").scale(ratio, ratio);
+      pad.clear();
+    }
+
+    function setupPads() {
+      resizeCanvas(document.getElementById('pad_pengirim'), pad1);
+      resizeCanvas(document.getElementById('pad_penerima'), pad2);
+    }
+
+    window.onresize = setupPads;
+    setupPads();
+
+    // Tanggal otomatis real time
+    const today = new Date().toLocaleDateString('id-ID', {
+      day: '2-digit', month: 'long', year: 'numeric'
+    });
+    document.getElementById('tanggal_pengirim').value = today;
+    document.getElementById('tanggal_penerima').value = today;
+
+    // Saat submit form
+    function prepareSignature() {
+      if (pad1.isEmpty() || pad2.isEmpty()) {
+        alert("Harap isi kedua tanda tangan terlebih dahulu!");
+        return false;
+      }
+      document.querySelector('input[name=ttd_pengirim]').value = pad1.toDataURL();
+      document.querySelector('input[name=ttd_penerima]').value = pad2.toDataURL();
+      return true;
+    }
+  </script>
+</body>
+</html>
